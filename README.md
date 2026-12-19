@@ -11,8 +11,9 @@ To build the plugin, run:
 mvn clean package
 ```
 
-> NOTE: Builds with JDK 17 or newer (verified on 17, 21 and 25). The output 
-> targets Java 11 (`<release>11</release>`), so it runs on Java 11+ Connect workers.
+> NOTE: Requires JDK 17 or newer (verified on 17, 21 and 25). The output targets 
+> Java 17 (`<release>17</release>`), matching Confluent Platform 8.x, which supports 
+> Java 17, 21 and 25.
 
 The zip file you need to deploy is available under `target/components/packages/`. 
 

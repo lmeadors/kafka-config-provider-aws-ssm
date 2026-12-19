@@ -1,6 +1,6 @@
 name: release
 
-# push a tag like 1.2.0 (no "v" prefix) to build and publish a github release
+# push a tag like 1.0.0 (no "v" prefix), or create a release with that tag, to build the zip and attach it
 on:
   push:
     tags:
@@ -23,11 +23,17 @@ jobs:
         run: mvn -B -q versions:set -DnewVersion="${GITHUB_REF_NAME}" -DgenerateBackupPoms=false
       - name: build
         run: mvn -B verify
-      - name: create github release
+      # works both ways: push a tag (release is created here), or create the
+      # release in the github ui / with `gh release create` (zip is attached to it)
+      - name: create or update github release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            target/components/packages/*.zip \
-            --title "${GITHUB_REF_NAME}" \
-            --generate-notes
+          if gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" target/components/packages/*.zip --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" \
+              target/components/packages/*.zip \
+              --title "${GITHUB_REF_NAME}" \
+              --generate-notes
+          fi
