@@ -8,7 +8,7 @@ This plugin provides integration with the AWS SSM Parameter store service.
 To build the plugin, run:
 
 ```shell
-mvn clean package
+./mvnw clean package
 ```
 
 > NOTE: Requires JDK 17 or newer (verified on 17, 21 and 25). The output targets 
@@ -44,8 +44,10 @@ The following configuration options are available:
     - Whether to add the environment prefix to the parameter name. If not 
         specified, the default value of `true` will be used.
 - `environment`
-    - An optional environment to be used as a prefix for parameter names. If 
-        `addEnvironmentPrefix` is `false`, this value is ignored.
+    - The environment used as a prefix for parameter names. Required when 
+        `addEnvironmentPrefix` is `true` (the default); startup fails with a 
+        `ConfigException` if it is missing or blank. Ignored when 
+        `addEnvironmentPrefix` is `false`.
 
 > NOTE: If you deploy this with the prefix "ssm", then these properties need 
 > to be prefixed with "`config.providers.ssm.param.`".

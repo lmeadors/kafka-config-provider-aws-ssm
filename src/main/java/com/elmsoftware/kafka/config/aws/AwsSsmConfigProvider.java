@@ -3,6 +3,7 @@ package com.elmsoftware.kafka.config.aws;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.common.config.ConfigData;
+import org.apache.kafka.common.config.ConfigException;
 import org.apache.kafka.common.config.provider.ConfigProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.ssm.SsmClient;
@@ -80,22 +81,6 @@ public class AwsSsmConfigProvider implements ConfigProvider {
 
     log.trace("configuring SSM ConfigProvider with map: {}", map);
 
-    if (ssmClient == null) {
-
-      log.debug("creating SSM client");
-
-      final SsmClientBuilder builder = SsmClient.builder();
-
-      final Object configRegion = map.get("region");
-      if (null != configRegion) {
-        log.debug("using region from configuration: '{}'", configRegion);
-        final String region = configRegion.toString();
-        builder.region(Region.of(region));
-      }
-
-      ssmClient = builder.build();
-    }
-
     final Object configTtl = map.get("ttl");
     if (null != configTtl) {
       log.info("using ttl from configuration: {}", configTtl);
@@ -110,9 +95,33 @@ public class AwsSsmConfigProvider implements ConfigProvider {
 
     if (addEnvironmentPrefix) {
       final Object configEnv = map.get("environment");
-      log.info("configuration defined environment as '{}'", configEnv);
-      environment = String.valueOf(configEnv);
+      // without this, lookups would silently go to "/null/..." (or "//...") and find nothing
+      if (null == configEnv || configEnv.toString().isBlank()) {
+        throw new ConfigException(
+          "environment",
+          configEnv,
+          "'environment' is required when 'addEnvironmentPrefix' is true (the default); "
+            + "set 'environment', or set 'addEnvironmentPrefix' to false"
+        );
+      }
+      environment = configEnv.toString();
       log.info("configuring SSM ConfigProvider for environment: '{}'", environment);
+    }
+
+    if (ssmClient == null) {
+
+      log.debug("creating SSM client");
+
+      final SsmClientBuilder builder = SsmClient.builder();
+
+      final Object configRegion = map.get("region");
+      if (null != configRegion) {
+        log.debug("using region from configuration: '{}'", configRegion);
+        final String region = configRegion.toString();
+        builder.region(Region.of(region));
+      }
+
+      ssmClient = builder.build();
     }
 
   }
