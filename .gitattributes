@@ -1,0 +1,3 @@
+# keep wrapper scripts runnable regardless of local git line-ending settings
+mvnw text eol=lf
+*.cmd text eol=crlf
