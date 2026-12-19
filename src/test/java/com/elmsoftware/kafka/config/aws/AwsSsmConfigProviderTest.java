@@ -1,8 +1,12 @@
 package com.elmsoftware.kafka.config.aws;
 
 import org.apache.kafka.common.config.ConfigData;
+import org.apache.kafka.common.config.ConfigException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
@@ -20,6 +24,8 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.mockito.MockitoAnnotations.openMocks;
@@ -49,7 +55,7 @@ public class AwsSsmConfigProviderTest {
   }
 
   @Test
-  public void should_blow_with_if_no_parameters_found() {
+  public void should_return_empty_data_if_no_parameters_found() {
 
     final List<String> expected = Arrays.asList(
       "/unit-test/",
@@ -60,15 +66,8 @@ public class AwsSsmConfigProviderTest {
     when(ssmClient.getParametersByPath(any(GetParametersByPathRequest.class)))
       .thenReturn(GetParametersByPathResponse.builder().build());
 
-    try {
-      // no return value needed here:
-      ssmConfigProvider.get("path");
-    } catch (final Exception e) {
-      assertEquals(
-        "Parameter 'test/prefix/key' not found; for more information enable trace logging for com.elmsoftware.SsmConfigProvider",
-        e.getMessage()
-      );
-    }
+    final ConfigData actual = ssmConfigProvider.get("path");
+    assertTrue(actual.data().isEmpty());
 
     verify(ssmClient, times(expected.size())).getParametersByPath(parameterCaptor.capture());
     final List<GetParametersByPathRequest> allValues = parameterCaptor.getAllValues();
@@ -77,6 +76,37 @@ public class AwsSsmConfigProviderTest {
       final GetParametersByPathRequest value = allValues.get(i);
       assertEquals(expected.get(i), value.path());
     }
+
+  }
+
+  @ParameterizedTest
+  @NullAndEmptySource
+  @ValueSource(strings = {"  "})
+  public void should_fail_configure_without_environment_when_prefix_enabled(final String env) {
+
+    final Map<String, String> badConfig = new HashMap<>();
+    badConfig.put("environment", env);
+
+    final AwsSsmConfigProvider provider = new AwsSsmConfigProvider();
+    provider.setSsmClient(ssmClient);
+    final ConfigException e = assertThrows(ConfigException.class, () -> provider.configure(badConfig));
+    assertTrue(e.getMessage().contains("'environment' is required"), e.getMessage());
+
+  }
+
+  @Test
+  public void should_allow_missing_environment_when_prefix_disabled() {
+
+    final AwsSsmConfigProvider provider = new AwsSsmConfigProvider();
+    provider.setSsmClient(ssmClient);
+    provider.configure(Map.of("addEnvironmentPrefix", "false"));
+
+    when(ssmClient.getParametersByPath(any(GetParametersByPathRequest.class)))
+      .thenReturn(GetParametersByPathResponse.builder().build());
+    provider.get("path");
+
+    verify(ssmClient).getParametersByPath(parameterCaptor.capture());
+    assertEquals("/path/", parameterCaptor.getValue().path());
 
   }
 

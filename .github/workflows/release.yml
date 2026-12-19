@@ -20,9 +20,9 @@ jobs:
           java-version: 21
           cache: maven
       - name: set version from tag
-        run: mvn -B -q versions:set -DnewVersion="${GITHUB_REF_NAME}" -DgenerateBackupPoms=false
+        run: ./mvnw -B -q versions:set -DnewVersion="${GITHUB_REF_NAME}" -DgenerateBackupPoms=false
       - name: build
-        run: mvn -B verify
+        run: ./mvnw -B verify
       # works both ways: push a tag (release is created here), or create the
       # release in the github ui / with `gh release create` (zip is attached to it)
       - name: create or update github release
