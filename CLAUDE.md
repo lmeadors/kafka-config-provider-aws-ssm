@@ -8,7 +8,7 @@ A Kafka `ConfigProvider` plugin: it resolves `${ssm:<path>}` / `${ssm:<path>:<ke
 
 ## Build and test
 
-JDK: builds on 17, 21 and 25. `maven-compiler-plugin` uses `<release>11</release>`, so the output is Java 11 bytecode and the build checks the Java 11 API. Keep `-proc:full` in the compiler args: since JDK 23, javac doesn't run Lombok's annotation processor without it.
+JDK: builds on 17, 21 and 25. `maven-compiler-plugin` uses `<release>17</release>` (the floor for Confluent Platform 8.x), so the output is Java 17 bytecode. `connect-api` 4.x and JUnit 6 both need 17. `slf4j-api` is pinned to 1.7.36 `provided`, matching what Kafka 4.4 declares. Lombok is also `provided`, so neither ends up in the plugin zip. Keep `-proc:full` in the compiler args: since JDK 23, javac doesn't run Lombok's annotation processor without it.
 
 ```shell
 mvn test
